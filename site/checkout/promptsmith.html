@@ -856,11 +856,11 @@
           <ul class="features-list">
             <li class="feature-item">
               <span class="feat-check">[+]</span>
-              <span>Unlimited in-IDE prompt restructuring &amp; AST compression</span>
+              <span>SGLang RadixAttention FP8 / NVFP4 + EAGLE-3 Streaming Compiler</span>
             </li>
             <li class="feature-item">
               <span class="feat-check">[+]</span>
-              <span>19 Frontier reasoning models: Claude 3.7, o3, GPT-5, Gemini 2.0</span>
+              <span>Frontier targets: Claude 4.6, GPT-5 / o3-pro, Gemini 4, DeepSeek-V4, Nemotron-3.5</span>
             </li>
             <li class="feature-item">
               <span class="feat-check">[+]</span>
@@ -910,11 +910,11 @@
             </li>
             <li class="feature-item">
               <span class="feat-check">[+]</span>
-              <span>Drop-in Reverse Proxy Tollbooth (<code>btp-guard proxy</code>)</span>
+              <span>Drop-in <code>/v1/messages</code> (Claude Code), <code>/v1/responses</code> (Codex), &amp; <code>/v1/chat/completions</code> Proxy</span>
             </li>
             <li class="feature-item">
               <span class="feat-check">[+]</span>
-              <span>CI/CD Token Waste Gatekeeper (GitHub Actions SARIF 2.1)</span>
+              <span>Pre-Execution <code>tool_calls</code> &lt;35µs AST Veto + xgrammar Structured Security Verdicts</span>
             </li>
             <li class="feature-item">
               <span class="feat-check">[+]</span>
@@ -996,22 +996,29 @@
 
         <div class="activation-grid">
           <div class="passkey-display-wrap">
-            <span class="passkey-label">CRYPTOGRAPHIC PASSKEY TOKEN:</span>
-            <div class="passkey-box">
-              <span class="passkey-code" id="passkeyDisplay">PSMITH-PRO-88fa9c-2027</span>
-              <button class="btn-copy-passkey" onclick="copyPasskey()" id="btnCopyPasskey">
-                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                <span id="copyBtnText">Copy Token</span>
+            <span class="passkey-label">REDEEM STRIPE SESSION OR VERIFY PASSKEY:</span>
+            <div class="passkey-box" style="gap:8px;">
+              <input
+                type="text"
+                id="sessionOrKeyInput"
+                placeholder="Paste cs_live_... or PSMITH-PRO-..."
+                style="flex:1;background:transparent;border:none;color:#38bdf8;font-family:var(--font-mono);font-size:0.86rem;outline:none;"
+              />
+              <button class="btn-copy-passkey" onclick="redeemOrCopyPasskey()" id="btnCopyPasskey">
+                <span id="copyBtnText">Claim / Verify</span>
               </button>
+            </div>
+            <div id="passkeyStatusNote" style="font-size:0.75rem;color:#94a3b8;font-family:var(--font-mono);margin-top:6px;">
+              Complete any plan above to receive your Ed25519-signed Passkey &amp; unlock NVIDIA NIM GPU compilation.
             </div>
           </div>
 
           <div class="ide-pills-wrap">
-            <span class="ide-pills-label">DIRECT 1-CLICK IDE LAUNCH:</span>
-            <div class="ide-pills-row">
-              <a href="cursor://bartholomew.promptsmith-ai/activate?key=PSMITH-PRO-88fa9c-2027" class="btn-ide-link">In Cursor</a>
-              <a href="windsurf://bartholomew.promptsmith-ai/activate?key=PSMITH-PRO-88fa9c-2027" class="btn-ide-link">In Windsurf</a>
-              <a href="vscode://bartholomew.promptsmith-ai/activate?key=PSMITH-PRO-88fa9c-2027" class="btn-ide-link">In VS Code</a>
+            <span class="ide-pills-label">DIRECT 1-CLICK IDE LAUNCH (UNLOCKS AFTER VERIFICATION):</span>
+            <div class="ide-pills-row" id="ideLaunchRow" style="opacity:0.45;pointer-events:none;">
+              <a id="ideCursorLink" href="#checkout" class="btn-ide-link">In Cursor</a>
+              <a id="ideWindsurfLink" href="#checkout" class="btn-ide-link">In Windsurf</a>
+              <a id="ideVscodeLink" href="#checkout" class="btn-ide-link">In VS Code</a>
             </div>
           </div>
         </div>
@@ -1089,22 +1096,138 @@
   </footer>
 
   <script>
-    function copyPasskey() {
-      const code = document.getElementById('passkeyDisplay').innerText;
-      const textSpan = document.getElementById('copyBtnText');
-      
-      navigator.clipboard.writeText(code).then(() => {
-        textSpan.innerText = 'Copied!';
-        setTimeout(() => {
-          textSpan.innerText = 'Copy Token';
-        }, 2200);
-      }).catch(() => {
-        textSpan.innerText = 'Copied!';
-        setTimeout(() => {
-          textSpan.innerText = 'Copy Token';
-        }, 2200);
-      });
+    const NIM_GATEWAY_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? 'http://127.0.0.1:8090'
+      : 'https://nim.bartholomew.info';
+    let verifiedCheckoutKey = '';
+
+    function unlockIdeLinks(validKey) {
+      verifiedCheckoutKey = validKey;
+      localStorage.setItem('psmith_passkey', validKey);
+      const inp = document.getElementById('sessionOrKeyInput');
+      const btnTxt = document.getElementById('copyBtnText');
+      const note = document.getElementById('passkeyStatusNote');
+      const row = document.getElementById('ideLaunchRow');
+      if (inp) inp.value = validKey;
+      if (btnTxt) btnTxt.innerText = 'Copy Token';
+      if (note) {
+        note.style.color = '#34d399';
+        note.innerText = 'Verified Ed25519 Passkey Active — 1-Click IDE Launch & NVIDIA NIM GPU Compilation Unlocked!';
+      }
+      if (row) {
+        row.style.opacity = '1';
+        row.style.pointerEvents = 'auto';
+      }
+      const enc = encodeURIComponent(validKey);
+      document.getElementById('ideCursorLink').href = 'cursor://bartholomew.promptsmith-ai/activate?key=' + enc;
+      document.getElementById('ideWindsurfLink').href = 'windsurf://bartholomew.promptsmith-ai/activate?key=' + enc;
+      document.getElementById('ideVscodeLink').href = 'vscode://bartholomew.promptsmith-ai/activate?key=' + enc;
     }
+
+    async function redeemOrCopyPasskey() {
+      const inp = document.getElementById('sessionOrKeyInput');
+      const note = document.getElementById('passkeyStatusNote');
+      const btnTxt = document.getElementById('copyBtnText');
+      const raw = (inp ? inp.value : '').trim();
+
+      if (verifiedCheckoutKey && raw === verifiedCheckoutKey) {
+        navigator.clipboard.writeText(verifiedCheckoutKey).catch(() => {});
+        btnTxt.innerText = 'Copied!';
+        setTimeout(() => { btnTxt.innerText = 'Copy Token'; }, 2000);
+        return;
+      }
+
+      if (!raw) {
+        note.style.color = '#f43f5e';
+        note.innerText = 'Complete a Stripe plan above or paste your Stripe Session ID (cs_live_...) / Passkey.';
+        return;
+      }
+
+      note.style.color = '#38bdf8';
+      note.innerText = 'Verifying cryptographic clearance with Bartholomew NIM Authority...';
+
+      let candidate = raw;
+      if (/^cs_(live|test)_[A-Za-z0-9]+$/.test(raw)) {
+        let claimed = null;
+        try {
+          const r1 = await fetch(NIM_GATEWAY_BASE + '/v1/passkey/claim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: raw, product: 'promptsmith' })
+          });
+          if (r1.ok) {
+            const d1 = await r1.json();
+            if (d1 && d1.key) claimed = d1.key;
+          }
+        } catch (_) {}
+
+        if (!claimed) {
+          try {
+            const r2 = await fetch('https://us-central1-acn-26670.cloudfunctions.net/claimKey', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ session_id: raw })
+            });
+            if (r2.ok) {
+              const d2 = await r2.json();
+              if (d2 && d2.key) claimed = d2.key;
+            }
+          } catch (_) {}
+        }
+
+        if (!claimed) {
+          note.style.color = '#f43f5e';
+          note.innerText = 'Stripe session could not be verified as paid. Need help? Contact help@bartholomew.info';
+          return;
+        }
+        candidate = claimed;
+      }
+
+      const upper = candidate.toUpperCase();
+      let isValid = false;
+      try {
+        const vr = await fetch(NIM_GATEWAY_BASE + '/v1/passkey/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: upper })
+        });
+        if (vr.ok) {
+          const vd = await vr.json();
+          isValid = Boolean(vd && vd.valid);
+        }
+      } catch (_) {}
+
+      if (!isValid) {
+        try {
+          const cf = await fetch('https://us-central1-acn-26670.cloudfunctions.net/validateKey', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key: upper })
+          });
+          if (cf.ok) {
+            const cfd = await cf.json();
+            isValid = Boolean(cfd && cfd.valid);
+          }
+        } catch (_) {}
+      }
+
+      if (!isValid) {
+        note.style.color = '#f43f5e';
+        note.innerText = 'Passkey not recognized. Purchase a passkey above or paste a valid cs_live_ Session ID.';
+        return;
+      }
+
+      unlockIdeLinks(candidate.startsWith('sk_live_btp_') ? candidate : upper);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const sid = params.get('session_id') || params.get('key');
+      if (sid) {
+        document.getElementById('sessionOrKeyInput').value = sid;
+        redeemOrCopyPasskey();
+      }
+    });
   </script>
 
 <script defer src="/assets/holiday-snow.js?v=2026xmas"></script>

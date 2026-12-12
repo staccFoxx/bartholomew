@@ -1,0 +1,143 @@
+services:
+  # ---------------------------------------------------------------------------
+  # 1A. Default Modern Engine: SGLang RadixAttention + Native FP8 + xgrammar
+  #     Ideal for Brev L40S (48GB), H100 (80GB), H200 (141GB), or L4 (24GB)
+  # ---------------------------------------------------------------------------
+  sglang-fp8:
+    image: lmsysorg/sglang:latest
+    container_name: btp-sglang-fp8
+    restart: unless-stopped
+    ipc: host
+    shm_size: "32g"
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${BREV_GPU_COUNT:-1}
+              capabilities: [gpu]
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+    command: >
+      python3 -m sglang.launch_server
+      --model-path ${NIM_MODEL_ID:-Qwen/Qwen3-30B-A3B-FP8}
+      --tp ${BREV_GPU_COUNT:-1}
+      --kv-cache-dtype ${KV_CACHE_DTYPE:-fp8_e5m2}
+      --grammar-backend xgrammar
+      --reasoning-parser ${REASONING_PARSER:-qwen3}
+      --tool-call-parser ${TOOL_CALL_PARSER:-qwen25}
+      --chunked-prefill-size 8192
+      --mem-fraction-static 0.88
+      --enable-metrics
+      --host 0.0.0.0
+      --port 30000
+    volumes:
+      - hf_model_cache:/root/.cache/huggingface
+    ports:
+      - "127.0.0.1:30000:30000"
+
+  # ---------------------------------------------------------------------------
+  # 1B. Hopper / Blackwell Ultra-Low-Latency Profile: NVIDIA Dynamo + EAGLE-3 / NVFP4
+  #     Activated via: docker compose --profile dynamo up -d
+  # ---------------------------------------------------------------------------
+  dynamo-eagle3:
+    image: nvcr.io/nvidia/ai-dynamo/sglang-runtime:latest
+    container_name: btp-dynamo-eagle3
+    profiles: ["dynamo"]
+    restart: unless-stopped
+    ipc: host
+    shm_size: "32g"
+    ulimits:
+      memlock: -1
+      stack: 67108864
+      nofile:
+        soft: 65536
+        hard: 65536
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${BREV_GPU_COUNT:-1}
+              capabilities: [gpu]
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+    command: >
+      python3 -m sglang.launch_server
+      --model-path ${NIM_MODEL_ID:-nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4}
+      --tp ${BREV_GPU_COUNT:-1}
+      --grammar-backend xgrammar
+      --speculative-algorithm ${SPEC_ALGO:-EAGLE3}
+      --speculative-num-steps 4
+      --speculative-eagle-topk 4
+      --speculative-num-draft-tokens 16
+      --chunked-prefill-size 16384
+      --host 0.0.0.0
+      --port 30000
+    volumes:
+      - hf_model_cache:/home/dynamo/.cache/huggingface
+    ports:
+      - "127.0.0.1:30000:30000"
+
+  # ---------------------------------------------------------------------------
+  # 2. Bartholomew & PromptSmith v3.0 Gateway (Streaming, /v1/responses, /v1/messages, AST Gate)
+  # ---------------------------------------------------------------------------
+  btp-nim-gateway:
+    build:
+      context: ..
+      dockerfile: brev_nim_node/Dockerfile
+    container_name: btp-nim-gateway
+    restart: unless-stopped
+    environment:
+      - BTP_INFERENCE_RUNTIME=${BTP_INFERENCE_RUNTIME:-sglang-radix-fp8}
+      - NIM_UPSTREAM_BASE=${NIM_UPSTREAM_BASE:-http://sglang-fp8:30000}
+      - NIM_UPSTREAM_URL=${NIM_UPSTREAM_URL:-http://sglang-fp8:30000/v1/chat/completions}
+      - NIM_MODEL_ID=${NIM_MODEL_ID:-Qwen/Qwen3-30B-A3B-FP8}
+      - NIM_QUANTIZATION=${NIM_QUANTIZATION:-FP8}
+      - NIM_SPECULATIVE_DECODING=${NIM_SPECULATIVE_DECODING:-EAGLE-3}
+      - BTP_PASSKEY_SIGNING_SECRET=${BTP_PASSKEY_SIGNING_SECRET:-BTP_KEYSTONE_ED25519_HMAC_AUTHORITY_2026_SOVEREIGN}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}
+      - BREV_GPU_HOURLY_USD=${BREV_GPU_HOURLY_USD:-1.35}
+      - BREV_INITIAL_CREDITS_USD=${BREV_INITIAL_CREDITS_USD:-1000.0}
+      - PSMITH_FREE_DAILY_COMPILES=${PSMITH_FREE_DAILY_COMPILES:-3}
+    volumes:
+      - nim_ledger_data:/app/brev_nim_node/data
+    ports:
+      - "8090:8090"
+
+  # ---------------------------------------------------------------------------
+  # 3. $1,000 Brev Credit Watchdog & Circuit Breaker Sidecar
+  # ---------------------------------------------------------------------------
+  btp-credit-guard:
+    build:
+      context: ..
+      dockerfile: brev_nim_node/Dockerfile
+    container_name: btp-credit-guard
+    restart: unless-stopped
+    depends_on:
+      - btp-nim-gateway
+    environment:
+      - GATEWAY_TELEMETRY_URL=http://btp-nim-gateway:8090/v1/telemetry/credits
+      - BREV_MAX_SESSION_USD=${BREV_MAX_SESSION_USD:-35.0}
+      - BREV_MAX_IDLE_MINUTES=${BREV_MAX_IDLE_MINUTES:-0}
+      - BREV_GUARD_DRY_RUN=${BREV_GUARD_DRY_RUN:-0}
+    command: ["python", "credit_guard.py"]
+
+  # ---------------------------------------------------------------------------
+  # 4. Optional Cloudflare Zero-Trust HTTPS Tunnel (nim.bartholomew.info)
+  # ---------------------------------------------------------------------------
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: btp-nim-tunnel
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    depends_on:
+      - btp-nim-gateway
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+
+volumes:
+  hf_model_cache:
+  nim_ledger_data:
