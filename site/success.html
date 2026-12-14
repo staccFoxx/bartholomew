@@ -544,33 +544,68 @@ print("Allowed:", verdict["allowed"])</div>
 
   <script>
     async function initPasskeyDelivery() {
+      const NIM_GATEWAY_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? 'http://127.0.0.1:8090'
+        : 'https://nim.bartholomew.info';
       const urlParams = new URLSearchParams(window.location.search);
       const sessId = urlParams.get('session_id');
-      
-      let passkey = 'sk_live_btp_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-      
+      let verifiedData = null;
+      let passkey = '';
+
       if (sessId) {
         try {
-          const res = await fetch(`/payment/verify-session?session_id=${encodeURIComponent(sessId)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.passkey) {
-              passkey = data.passkey;
-            }
-            if (data.valid) {
-              const badge = document.querySelector('.badge-confirmed') || document.querySelector('.badge');
-              if (badge) {
-                badge.textContent = `VERIFIED PAYMENT CLEARED: ${data.currency} ${data.amount_cleared.toFixed(2)}`;
-                badge.style.background = 'rgba(16, 185, 129, 0.25)';
-                badge.style.color = '#34d399';
-              }
+          const rNim = await fetch(NIM_GATEWAY_BASE + '/v1/passkey/claim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sessId, product: urlParams.get('product') || 'promptsmith' })
+          });
+          if (rNim.ok) {
+            verifiedData = await rNim.json();
+            if (verifiedData && (verifiedData.passkey || verifiedData.key)) {
+              passkey = verifiedData.passkey || verifiedData.key;
             }
           }
         } catch (e) {
-          console.warn('Backend verification fallback engaged:', e);
+          console.warn('NIM Gateway claim fallback:', e);
+        }
+
+        if (!passkey) {
+          try {
+            const rCf = await fetch('https://us-central1-acn-26670.cloudfunctions.net/claimKey', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ session_id: sessId })
+            });
+            if (rCf.ok) {
+              const cfData = await rCf.json();
+              if (cfData && cfData.ok && cfData.key) {
+                passkey = cfData.key;
+                verifiedData = { valid: true, currency: 'USD', amount_cleared: 10.0, product: 'promptsmith' };
+              }
+            }
+          } catch (e) {
+            console.warn('Cloud Function claim fallback:', e);
+          }
         }
       }
 
+      if (!passkey) {
+        document.getElementById('passkey-display').textContent = 'AWAITING VERIFIED STRIPE SESSION (cs_live_...)';
+        const pBox = document.getElementById('promptsmith-activation-box');
+        if (pBox) pBox.style.display = 'none';
+        return;
+      }
+
+      if (verifiedData && verifiedData.valid) {
+        const badge = document.querySelector('.badge-confirmed') || document.querySelector('.badge') || document.querySelector('.nav-tag');
+        if (badge && verifiedData.amount_cleared) {
+          badge.textContent = `VERIFIED PAYMENT CLEARED: ${verifiedData.currency || 'USD'} ${Number(verifiedData.amount_cleared).toFixed(2)}`;
+          badge.style.background = 'rgba(16, 185, 129, 0.25)';
+          badge.style.color = '#34d399';
+        }
+      }
+
+      localStorage.setItem('psmith_passkey', passkey);
       document.getElementById('passkey-display').textContent = passkey;
       document.getElementById('code-terminal').textContent = `btp activate --key "${passkey}"\n# Or set environment variable:\nexport BTP_API_KEY="${passkey}"`;
       if (document.getElementById('py-key-span')) {
@@ -593,12 +628,7 @@ print("Allowed:", verdict["allowed"])</div>
       if (document.getElementById('code-claude')) document.getElementById('code-claude').textContent = mcpConfig;
       window.activePasskey = passkey;
 
-      if (urlParams.get('product') === 'promptsmith' || (typeof data !== 'undefined' && data && data.product === 'promptsmith')) {
-        if (!passkey.startsWith('PSMITH-PRO-')) {
-          passkey = 'PSMITH-PRO-' + passkey.replace(/[^a-zA-Z0-9]/g, '').substring(0, 12).toUpperCase();
-        }
-        document.getElementById('passkey-display').textContent = passkey;
-        window.activePasskey = passkey;
+      if (passkey.startsWith('PSMITH-') || urlParams.get('product') === 'promptsmith' || (verifiedData && verifiedData.product === 'promptsmith')) {
         const psVal = document.getElementById('psmith-passkey-val');
         if (psVal) psVal.textContent = passkey;
         const pBox = document.getElementById('promptsmith-activation-box');

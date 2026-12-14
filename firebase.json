@@ -69,6 +69,10 @@
         "destination": "/promptsmith.html"
       },
       {
+        "source": "/tortuga",
+        "destination": "/tortuga.html"
+      },
+      {
         "source": "/checkout/promptsmith",
         "destination": "/checkout/promptsmith.html"
       },

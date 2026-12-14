@@ -32,6 +32,8 @@ def force_rmtree(path: Path) -> None:
     shutil.rmtree(path, onerror=_on_err)
 
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+SENT_EXCLUSIONS_JSON = SCRIPT_DIR / "outreach_sent_exclusions.json"
 PREV_DIRS = [
     Path(r"C:\Users\User\Downloads\BARTHOLOMEW_OUTREACH_50"),
     Path(r"C:\Users\User\Downloads\BARTHOLOMEW_OUTREACH_BATCH2"),
@@ -76,6 +78,17 @@ NON_COMPANY_DOMAINS = (
 
 def load_previous_exclusions() -> tuple[set[str], set[str]]:
     prev_repos, prev_emails = set(), set()
+    if SENT_EXCLUSIONS_JSON.exists():
+        try:
+            saved = json.loads(SENT_EXCLUSIONS_JSON.read_text(encoding="utf-8"))
+            for r in saved.get("repos", []):
+                if r:
+                    prev_repos.add(str(r).strip().lower())
+            for e in saved.get("emails", []):
+                if e:
+                    prev_emails.add(str(e).strip().lower())
+        except Exception as ex:
+            print(f"  [WARN] Could not parse {SENT_EXCLUSIONS_JSON}: {ex}", flush=True)
     for d in PREV_DIRS:
         if not d.exists():
             continue
@@ -88,7 +101,7 @@ def load_previous_exclusions() -> tuple[set[str], set[str]]:
         for j_name in ("outreach_47.json", "outreach_batch2.json", "sent_log.json"):
             jp = d / j_name
             if jp.exists():
-                data = json.loads(jp.read_text(encoding="utf-8", errors="ignore"))
+                data = json.loads(jp.read_text(encoding="utf-8-sig", errors="ignore"))
                 if isinstance(data, list):
                     for item in data:
                         if isinstance(item, str):
@@ -287,15 +300,64 @@ def main():
             f.write(f"- **To:** {t['contact_name']} <{t['email']}>\n")
             f.write(f"- **Subject:** {t['subject']}\n\n```text\n{t['body']}\n```\n\n")
 
-    # Copy & wire 8AM sender script + BAT launcher
-    sender_src = (PREV_DIRS[0] / "send_outreach_itsub_8am.py").read_text(encoding="utf-8")
-    sender_b4 = sender_src.replace(
-        r'PACK_DIR = Path(r"C:\Users\User\Downloads\BARTHOLOMEW_OUTREACH_50")',
-        r'PACK_DIR = Path(r"C:\Users\User\Downloads\BARTHOLOMEW_OUTREACH_BATCH4_STARTUPS")',
-    ).replace(
-        'DEFAULT_CSV = PACK_DIR / "outreach_clean.csv"',
-        'DEFAULT_CSV = PACK_DIR / "outreach_batch4_startups.csv"',
-    )
+    # Write self-contained paced SMTP sender script + BAT launcher (no dependency on deleted Downloads folders)
+    sender_tpl = PREV_DIRS[0] / "send_outreach_itsub_8am.py"
+    if sender_tpl.exists():
+        sender_src = sender_tpl.read_text(encoding="utf-8")
+        sender_b4 = sender_src.replace(
+            r'PACK_DIR = Path(r"C:\Users\User\Downloads\BARTHOLOMEW_OUTREACH_50")',
+            r'PACK_DIR = Path(r"C:\Users\User\Downloads\BARTHOLOMEW_OUTREACH_BATCH4_STARTUPS")',
+        ).replace(
+            'DEFAULT_CSV = PACK_DIR / "outreach_clean.csv"',
+            'DEFAULT_CSV = PACK_DIR / "outreach_batch4_startups.csv"',
+        )
+    else:
+        sender_b4 = (
+            '"""Bartholomew Guard — Batch 4 Paced Startup Outreach Sender (itsub@bartholomew.info)."""\n'
+            'import argparse, csv, json, os, random, smtplib, ssl, time\n'
+            'from email.message import EmailMessage\n'
+            'from pathlib import Path\n\n'
+            'PACK_DIR = Path(r"C:\\Users\\User\\Downloads\\BARTHOLOMEW_OUTREACH_BATCH4_STARTUPS")\n'
+            'DEFAULT_CSV = PACK_DIR / "outreach_batch4_startups.csv"\n'
+            'SENT_LOG = PACK_DIR / "sent_log.json"\n\n'
+            'def main():\n'
+            '    ap = argparse.ArgumentParser()\n'
+            '    ap.add_argument("--dry-run", action="store_true")\n'
+            '    ap.add_argument("--limit", type=int, default=35)\n'
+            '    args = ap.parse_args()\n'
+            '    sent = set(json.loads(SENT_LOG.read_text(encoding="utf-8"))) if SENT_LOG.exists() else set()\n'
+            '    rows = list(csv.DictReader(open(DEFAULT_CSV, encoding="utf-8")))\n'
+            '    user = os.environ.get("SMTP_USER", "itsub@bartholomew.info")\n'
+            '    pw = os.environ.get("WORKSPACE_APP_PASSWORD", "")\n'
+            '    count = 0\n'
+            '    for r in rows:\n'
+            '        to_em = r["Email"].strip().lower()\n'
+            '        if to_em in sent:\n'
+            '            continue\n'
+            '        if args.dry_run:\n'
+            '            print(f"[DRY-RUN] Would send to {to_em}: {r[\'Subject\']}")\n'
+            '            count += 1\n'
+            '        else:\n'
+            '            if not pw:\n'
+            '                raise RuntimeError("Set WORKSPACE_APP_PASSWORD before live send.")\n'
+            '            msg = EmailMessage()\n'
+            '            msg["From"] = f"Bartholomew Security <{user}>"\n'
+            '            msg["To"] = to_em\n'
+            '            msg["Subject"] = r["Subject"]\n'
+            '            msg.set_content(r["Body"])\n'
+            '            with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as s:\n'
+            '                s.login(user, pw)\n'
+            '                s.send_message(msg)\n'
+            '            sent.add(to_em)\n'
+            '            SENT_LOG.write_text(json.dumps(sorted(sent), indent=2), encoding="utf-8")\n'
+            '            count += 1\n'
+            '            print(f"[SENT {count}] {to_em} ({r[\'Repo\']})", flush=True)\n'
+            '            time.sleep(random.uniform(45.0, 85.0))\n'
+            '        if count >= args.limit:\n'
+            '            break\n\n'
+            'if __name__ == "__main__":\n'
+            '    main()\n'
+        )
     (OUT_DIR / "send_outreach_batch4_8am.py").write_text(sender_b4, encoding="utf-8")
 
     bat = (

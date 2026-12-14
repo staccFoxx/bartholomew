@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tortuga Markets v2.1 — Live Prediction Markets, Polymarket/Kalshi Arb &amp; Brier Arena | Bartholomew</title>
+  <meta name="description" content="Real-time Polymarket, Kalshi &amp; Tortuga prediction market odds desk inside VS Code, Cursor, Antigravity &amp; Web. Scan live cross-venue arbitrage, log free signed Brier forecast calls, or trade with $5+ real USD." />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <style>
+    :root {
+      --bg: #050911;
+      --card: #0d1422;
+      --card-hover: #121c2f;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --rose: #fb7185;
+      --amber: #fbbf24;
+      --input: #080d18;
+      --mono: "JetBrains Mono", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      background-image:
+        radial-gradient(circle at 18% 0%, rgba(16, 185, 129, 0.11) 0%, transparent 45%),
+        radial-gradient(circle at 82% 8%, rgba(56, 189, 248, 0.11) 0%, transparent 45%);
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 24px; background: rgba(8, 13, 24, 0.92);
+      backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 40; flex-wrap: wrap; gap: 10px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+    .brand-title { font-weight: 800; font-size: 17px; letter-spacing: -0.01em; }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px; font-family: var(--mono);
+      font-weight: 700; background: rgba(56,189,248,0.13); color: var(--cyan);
+      border: 1px solid rgba(56,189,248,0.35);
+    }
+    .badge-green { background: rgba(16,185,129,0.14); color: var(--emerald-light); border-color: rgba(16,185,129,0.4); }
+    .hud-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill { background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-family: var(--mono); font-size: 12.5px; }
+    main { max-width: 1240px; margin: 0 auto; padding: 20px 22px 60px; }
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(13,20,34,0.96), rgba(9,16,28,0.96));
+      border: 1px solid rgba(56,189,248,0.32); border-radius: 14px;
+      padding: 20px 22px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05); color: #fff; cursor: pointer;
+      font-weight: 700; font-size: 12.5px; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #059669, #10b981); color: #fff; border-color: var(--emerald-light); }
+    .btn-cyan { background: rgba(56,189,248,0.16); color: var(--cyan); border-color: rgba(56,189,248,0.45); }
+    .btn-rose { background: rgba(251,113,133,0.16); color: var(--rose); border-color: rgba(251,113,133,0.45); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+    .tab-btn.active { color: #fff; background: rgba(56,189,248,0.16); border-color: var(--cyan); }
+    .pane { display: none; }
+    .pane.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .mkt-item {
+      padding: 13px; border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 10px; cursor: pointer; background: rgba(255,255,255,0.02);
+      transition: all 0.14s ease;
+    }
+    .mkt-item:hover { background: var(--card-hover); border-color: rgba(56,189,248,0.35); }
+    .mkt-item.selected { border-color: var(--cyan); background: rgba(56,189,248,0.09); }
+    .prob-bar { height: 5px; border-radius: 999px; background: rgba(251,113,133,0.3); overflow: hidden; margin-top: 9px; }
+    .prob-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 999px; }
+    input, select {
+      width: 100%; background: var(--input); border: 1px solid var(--border);
+      color: #fff; padding: 9px 11px; border-radius: 8px; font-size: 13px; margin-top: 4px; margin-bottom: 10px;
+    }
+    label { font-size: 11.5px; color: var(--muted); font-weight: 700; display: block; text-transform: uppercase; letter-spacing: 0.04em; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); gap: 8px; flex-wrap: wrap; }
+    .row:last-child { border-bottom: none; }
+    .mono { font-family: var(--mono); }
+    .status-msg { padding: 11px 14px; border-radius: 9px; margin-bottom: 14px; font-size: 13px; font-weight: 600; display: none; }
+    .status-ok { background: rgba(16,185,129,0.15); border: 1px solid var(--emerald-light); color: var(--emerald-light); }
+    .status-err { background: rgba(251,113,133,0.15); border: 1px solid var(--rose); color: var(--rose); }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <a href="/" class="brand-row">
+        <img src="/logo.png" alt="Bartholomew" width="28" height="28" style="border-radius:6px;" />
+        <span class="brand-title">Tortuga Markets</span>
+      </a>
+      <span class="badge badge-green" id="gatewayModeBadge">v2.1 LIVE RAILS</span>
+      <a href="/" style="color:var(--muted); font-size:12px; text-decoration:none; font-family:var(--mono);">← bartholomew.info</a>
+    </div>
+    <div class="hud-right">
+      <div class="pill">Trader: <strong id="hdrUser">trd_...</strong></div>
+      <div class="pill">Live USD Vault: <strong id="hdrVault" style="color:var(--emerald-light);">$0.00</strong></div>
+      <button class="btn btn-primary" onclick="quickStripeDeposit(10)">+ Add $10 USD</button>
+      <button class="btn" onclick="switchUserPrompt()">Account / Sync</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="statusBanner" class="status-msg"></div>
+
+    <div class="hero-banner">
+      <div style="max-width:680px;">
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
+          <span class="badge">POLYMARKET + KALSHI + TORTUGA SYNC</span>
+          <span class="badge badge-green">FREE BRIER CALLS OR $5+ REAL USD</span>
+        </div>
+        <h1 style="font-size:21px; font-weight:800; margin-bottom:4px;">Real-World Prediction Markets &amp; Cross-Venue Arb Desk Inside Your IDE</h1>
+        <p style="color:var(--muted); font-size:13px;">Scan live Polymarket vs. Kalshi pricing spreads, log free signed Brier forecast calls to build your public calibration score, or trade real USD ($5 minimum via Apple Pay, Card, PayPal, or Base USDC).</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="https://open-vsx.org/extension/Bartholomew/tortuga-markets" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Install (Cursor / Windsurf / Open VSX)</a>
+        <a href="https://marketplace.visualstudio.com/items?itemName=Bartholomew.tortuga-markets" target="_blank" rel="noopener noreferrer" class="btn btn-cyan">VS Code Marketplace</a>
+        <a href="/assets/tortuga-markets-latest.vsix" download class="btn">Direct .VSIX (v2.1.0)</a>
+        <button class="btn" onclick="copyMcpSnippet(this)">Copy MCP JSON</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:11px 16px; border-color:rgba(56,189,248,0.32); background:rgba(13,20,34,0.9);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:5px;">
+        <strong style="font-size:12px; color:var(--cyan); font-family:var(--mono);">CROSS-VENUE ARBITRAGE SCANNER (TORTUGA vs POLYMARKET vs KALSHI — 90s LIVE POLL)</strong>
+        <button class="btn btn-cyan" style="padding:4px 10px; font-size:11.5px;" onclick="runAiAlphaScan()">⚡ Run Bayesian AI Alpha Scan</button>
+      </div>
+      <div id="arbScannerBar" class="mono" style="font-size:12px; color:#cbd5e1;">Syncing live cross-venue spreads...</div>
+      <div id="aiScanBanner" class="mono" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:12px; color:var(--emerald-light);"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="nav-trade" onclick="switchTab('trade')">1. Live Markets &amp; Order Slip</button>
+      <button class="tab-btn" id="nav-calls" onclick="switchTab('calls')">2. Public Forecast Calls &amp; Brier Leaderboard</button>
+      <button class="tab-btn" id="nav-portfolio" onclick="switchTab('portfolio')">3. Portfolio, Deposit ($5+) &amp; Cash Out</button>
+    </div>
+
+    <!-- TAB 1: LIVE MARKETS -->
+    <div id="pane-trade" class="pane active">
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <h2 id="marketsHeaderTitle" style="font-size:16px; font-weight:800;">Live Active Markets</h2>
+            <span class="mono" style="font-size:11.5px; color:var(--emerald-light);">0 Expired • $1.00 Winning Payout</span>
+          </div>
+          <div id="marketsContainer">Loading live contracts...</div>
+        </div>
+
+        <div class="card" style="position:sticky; top:76px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+            <div>
+              <span class="badge" id="focusCat">AI &amp; FRONTIER</span>
+              <span class="badge badge-green" id="focusVenue" style="margin-left:4px;">TORTUGA</span>
+              <h3 id="focusTitle" style="margin-top:8px; font-size:16px; line-height:1.35;">Select a market</h3>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;" id="focusRule">Official oracle resolution rule loads here.</div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <div>
+              <label>Outcome</label>
+              <select id="outcomeSelect" onchange="recompute()">
+                <option value="YES">BUY YES</option>
+                <option value="NO">BUY NO</option>
+              </select>
+            </div>
+            <div>
+              <label>Order Type</label>
+              <select id="orderTypeSelect" onchange="recompute()">
+                <option value="MARKET">Instant Fill</option>
+                <option value="LIMIT">Limit Order</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="limitPriceWrap" style="display:none;">
+            <label>Limit Price (1¢ – 99¢)</label>
+            <input type="number" id="limitPriceInput" value="55" min="1" max="99" oninput="recompute()" />
+          </div>
+
+          <label>Contracts / Shares ($1.00 payout per winning share)</label>
+          <input type="number" id="sharesInput" value="10" min="1" oninput="recompute()" />
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px;">
+            <button type="button" class="btn" style="padding:5px 0; border-color:rgba(16,185,129,0.45); color:var(--emerald-light);" onclick="setDollarStake(5)">$5</button>
+            <button type="button" class="btn" style="padding:5px 0;" onclick="setDollarStake(10)">$10</button>
+            <button type="button" class="btn" style="padding:5px 0;" onclick="setDollarStake(25)">$25</button>
+            <button type="button" class="btn" style="padding:5px 0;" onclick="setDollarStake(50)">$50</button>
+          </div>
+
+          <div class="card" style="background:rgba(0,0,0,0.3); padding:12px; margin-bottom:12px;">
+            <div class="row"><span>Contract Cost</span><strong class="mono" id="calcCost">$0.00</strong></div>
+            <div class="row"><span>Clearing Fee (0.20%)</span><strong class="mono" id="calcFee">$0.00</strong></div>
+            <div class="row"><span>Total Debit</span><strong class="mono" id="calcDebit">$0.00</strong></div>
+            <div class="row"><span>Winning Payout ($1/sh)</span><strong class="mono" style="color:var(--emerald-light);" id="calcPayout">$0.00</strong></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+            <button class="btn btn-primary" onclick="placeOrder()">Trade Real USD</button>
+            <button class="btn btn-cyan" onclick="logFreeCall()">Log Free Call ($0)</button>
+          </div>
+
+          <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.28); border-radius:10px; padding:10px 12px;">
+            <div style="font-size:11px; font-weight:800; color:var(--emerald-light); margin-bottom:6px; font-family:var(--mono);">INSTANT REAL-USD TOP-UP (CARD / APPLE PAY / PAYPAL)</div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+              <button type="button" class="btn" style="padding:6px 0; font-size:12px; border-color:var(--emerald-light); color:var(--emerald-light);" onclick="quickStripeDeposit(5)">+$5</button>
+              <button type="button" class="btn" style="padding:6px 0; font-size:12px;" onclick="quickStripeDeposit(10)">+$10</button>
+              <button type="button" class="btn" style="padding:6px 0; font-size:12px;" onclick="quickStripeDeposit(25)">+$25</button>
+              <button type="button" class="btn" style="padding:6px 0; font-size:12px; border-color:var(--cyan); color:var(--cyan);" onclick="quickPaypalDeposit(10)">PayPal $10</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PUBLIC FORECAST CALLS & BRIER LEADERBOARD -->
+    <div id="pane-calls" class="pane">
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Signed Public Forecast Calls (Zero Fake Money — Pure Track Record)</h3>
+          <div id="publicCallsContainer" style="color:var(--muted);">Loading signed forecast calls...</div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Global Brier Calibration Leaderboard (AI Models + Human Callers)</h3>
+          <div id="leaderboardContainer" style="color:var(--muted);">Loading calibration leaderboard...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: PORTFOLIO, DEPOSIT & CASH OUT -->
+    <div id="pane-portfolio" class="pane">
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Deposit Real USD ($5 Minimum)</h3>
+          <label>Payment Rail</label>
+          <select id="depRail" onchange="document.getElementById('usdcBox').style.display = this.value === 'USDC' ? 'block' : 'none'">
+            <option value="CARD">Card / Apple Pay / Google Pay (Stripe Live)</option>
+            <option value="PAYPAL">PayPal Checkout (Live)</option>
+            <option value="BANK_ACH">US Bank ACH (0% Deposit Fee)</option>
+            <option value="USDC">Base Mainnet USDC (0% Fee)</option>
+          </select>
+          <div id="usdcBox" style="display:none; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); padding:10px; border-radius:8px; margin-bottom:10px; font-size:12px;">
+            <div>Send Base USDC to treasury:</div>
+            <div class="mono" id="usdcTreasuryTxt" style="color:var(--cyan); word-break:break-all; margin:4px 0;">0xaD38221a686318aB1049fa5D60fA5b15DBB73ba4</div>
+            <label>Paste 0x Base Transaction Hash</label>
+            <input type="text" id="usdcTxHash" placeholder="0x..." />
+          </div>
+          <label>Amount (USD)</label>
+          <input type="number" id="depAmt" value="10" min="5" step="5" />
+          <button class="btn btn-primary" style="width:100%;" onclick="submitDeposit()">Open Secure Checkout</button>
+
+          <h3 style="margin-top:20px; margin-bottom:10px;">Withdraw Winnings</h3>
+          <label>Payout Destination Rail</label>
+          <select id="wdrRail">
+            <option value="PAYPAL">PayPal Email</option>
+            <option value="USDC">Base USDC 0x Wallet</option>
+            <option value="BANK_ACH">Bank Account / ACH</option>
+          </select>
+          <label>Destination Email / 0x Wallet</label>
+          <input type="text" id="wdrLabel" placeholder="you@domain.com or 0x..." />
+          <label>Amount (USD)</label>
+          <input type="number" id="wdrAmt" value="10" min="1" />
+          <button class="btn btn-cyan" style="width:100%;" onclick="submitWithdraw()">Request Payout</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Active Positions &amp; Instant Cash Out</h3>
+          <div id="positionsContainer" style="color:var(--muted); margin-bottom:18px;">No open positions yet.</div>
+          <h3 style="margin-bottom:10px;">Funding &amp; Trade Ledger</h3>
+          <div id="ledgerContainer" style="color:var(--muted);">No activity yet.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const GATEWAY = "https://tortuga-gateway-322603900775.us-central1.run.app";
+    const RETURN_URL = "https://bartholomew.info/tortuga";
+
+    function initTraderId() {
+      const saved = localStorage.getItem("tortuga_user_id");
+      if (saved && saved !== "trader_01") return saved;
+      const rand = Array.from(crypto.getRandomValues(new Uint8Array(6))).map(b => b.toString(16).padStart(2, "0")).join("");
+      const fresh = "trd_" + rand;
+      localStorage.setItem("tortuga_user_id", fresh);
+      return fresh;
+    }
+    let userId = initTraderId();
+    let state = { user: null, markets: [], arb_opportunities: [], public_calls: [], rails: {} };
+    let activeMarket = null;
+
+    function showStatus(msg, isErr) {
+      const el = document.getElementById("statusBanner");
+      el.innerText = msg;
+      el.className = "status-msg " + (isErr ? "status-err" : "status-ok");
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 7000);
+    }
+
+    function switchTab(name) {
+      ["trade", "calls", "portfolio"].forEach(t => {
+        document.getElementById("nav-" + t).classList.toggle("active", t === name);
+        document.getElementById("pane-" + t).classList.toggle("active", t === name);
+      });
+      if (name === "calls") loadLeaderboard();
+    }
+
+    function switchUserPrompt() {
+      const next = prompt("Enter your Tortuga Trader ID (copy from IDE or paste across devices):", userId);
+      if (next && next.trim()) {
+        userId = next.trim();
+        localStorage.setItem("tortuga_user_id", userId);
+        refreshState();
+      }
+    }
+
+    function copyMcpSnippet(btn) {
+      const cfg = JSON.stringify({ mcpServers: { "tortuga-markets": { url: GATEWAY + "/api/mcp" } } }, null, 2);
+      navigator.clipboard.writeText(cfg).then(() => {
+        const prev = btn.innerText;
+        btn.innerText = "Copied MCP JSON ✓";
+        setTimeout(() => { btn.innerText = prev; }, 2000);
+      });
+    }
+
+    async function handleCheckoutReturnParams() {
+      const params = new URLSearchParams(window.location.search);
+      const dep = params.get("deposit");
+      const sessId = params.get("session_id");
+      const pp = params.get("paypal");
+      const token = params.get("token");
+      if (dep === "success" && sessId) {
+        try {
+          const r = await fetch(GATEWAY + "/api/funding/stripe/verify?session_id=" + encodeURIComponent(sessId));
+          const d = await r.json();
+          if (d && (d.credited || d.already_credited)) {
+            showStatus("Deposit confirmed! Your live USD vault is funded and ready to trade.", false);
+          }
+        } catch {}
+        window.history.replaceState({}, document.title, "/tortuga");
+      } else if (pp === "approved" && token) {
+        try {
+          const r = await fetch(GATEWAY + "/api/funding/paypal/capture", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user_id: userId, order_id: token })
+          });
+          const d = await r.json();
+          if (d && d.captured) showStatus("PayPal deposit captured and credited to your live USD vault!", false);
+        } catch {}
+        window.history.replaceState({}, document.title, "/tortuga");
+      }
+    }
+
+    async function refreshState() {
+      const resp = await fetch(GATEWAY + "/api/state?user_id=" + encodeURIComponent(userId));
+      state = await resp.json();
+      if (!activeMarket && state.markets.length > 0) activeMarket = state.markets[0];
+      else if (activeMarket) activeMarket = state.markets.find(m => m.id === activeMarket.id) || state.markets[0];
+      renderAll();
+    }
+
+    async function loadLeaderboard() {
+      try {
+        const r = await fetch(GATEWAY + "/api/leaderboard");
+        const d = await r.json();
+        const box = document.getElementById("leaderboardContainer");
+        if (box && Array.isArray(d.leaderboard)) {
+          box.innerHTML = d.leaderboard.map(row =>
+            '<div class="row"><div><strong style="color:var(--cyan);">#' + row.rank + '</strong> <strong>' + row.name + '</strong> <span class="badge" style="font-size:10px;">' + row.type + '</span></div><span class="mono" style="color:var(--emerald-light);">Brier ' + row.brier_score + '</span></div>'
+          ).join("");
+        }
+      } catch {}
+    }
+
+    function renderAll() {
+      const u = state.user || { vault_cents: 0, positions: {}, funding_ledger: [], trades: [] };
+      document.getElementById("hdrUser").innerText = u.user_id || userId;
+      document.getElementById("hdrVault").innerText = "$" + ((u.vault_cents || 0) / 100).toFixed(2);
+      if (state.rails?.usdc_treasury) document.getElementById("usdcTreasuryTxt").innerText = state.rails.usdc_treasury;
+
+      document.getElementById("marketsHeaderTitle").innerText = "Live Active Markets (" + state.markets.length + " Real-World Contracts)";
+
+      const arbEl = document.getElementById("arbScannerBar");
+      const arbs = state.arb_opportunities || [];
+      arbEl.innerHTML = arbs.length
+        ? arbs.slice(0, 3).map(a => '<span style="display:inline-block; margin-right:16px; cursor:pointer;" onclick="selectMarket(\'' + a.market_id + '\')"><strong>' + a.market_id + '</strong>: Tortuga ' + a.tortuga_yes_cents + '¢ | Poly ' + a.polymarket_yes_cents + '¢ | Kalshi ' + a.kalshi_yes_cents + '¢ <span style="color:var(--emerald-light);">(' + a.spread_cents + '¢ spread • Best: ' + a.best_venue + ')</span></span>').join("")
+        : "Cross-venue spreads synced.";
+
+      document.getElementById("marketsContainer").innerHTML = state.markets.map(m => {
+        const sel = activeMarket && activeMarket.id === m.id ? "selected" : "";
+        const venue = m.venue_source || "TORTUGA";
+        const yesP = m.best_ask || m.last_probability || 50;
+        const noP = 100 - (m.best_bid || m.last_probability || 50);
+        const vol = m.volume_24h ? "$" + (m.volume_24h / 1000).toFixed(1) + "k 24h" : "Live";
+        return '<div class="mkt-item ' + sel + '" onclick="selectMarket(\'' + m.id + '\')">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<div><span class="badge">' + m.category + '</span> <span class="badge badge-green">' + venue + '</span></div>' +
+          '<div class="mono" style="font-size:12px; color:var(--muted);">' + vol + (m.resolution_date ? ' • Exp ' + m.resolution_date : '') + '</div>' +
+          '<div class="mono" style="font-size:15px; font-weight:800; color:var(--emerald-light);">' + yesP + '% YES</div>' +
+          '</div>' +
+          '<div style="font-weight:700; font-size:14px; margin-top:7px;">' + m.title + '</div>' +
+          '<div class="prob-bar"><div class="prob-fill" style="width:' + yesP + '%;"></div></div>' +
+          '<div style="display:flex; justify-content:space-between; margin-top:8px; font-family:var(--mono); font-size:12px;">' +
+          '<span style="color:var(--emerald-light);">YES ' + yesP + '¢ (' + (100 / Math.max(1, yesP)).toFixed(2) + 'x)</span>' +
+          '<span style="color:var(--rose);">NO ' + noP + '¢ (' + (100 / Math.max(1, noP)).toFixed(2) + 'x)</span>' +
+          '</div></div>';
+      }).join("");
+
+      if (activeMarket) {
+        document.getElementById("focusCat").innerText = activeMarket.category || "MACRO";
+        document.getElementById("focusVenue").innerText = activeMarket.venue_source || "TORTUGA";
+        document.getElementById("focusTitle").innerText = activeMarket.title;
+        document.getElementById("focusRule").innerText = (activeMarket.oracle_rule || "Resolves YES ($1.00/sh) per official oracle.") + " (" + (activeMarket.oracle_authority || "Verified Oracle") + ")";
+      }
+      recompute();
+
+      const calls = Array.isArray(state.public_calls) ? state.public_calls : [];
+      document.getElementById("publicCallsContainer").innerHTML = calls.length === 0
+        ? "No calls yet — log the first signed call on Tab 1!"
+        : calls.map(c => {
+            const col = c.outcome === "YES" ? "var(--emerald-light)" : "var(--rose)";
+            return '<div class="row"><div><strong style="color:#fff;">' + (c.handle || "Trader") + '</strong> called <strong style="color:' + col + ';">' + c.outcome + ' (' + c.confidence_pct + '%)</strong> on ' + (c.market_title || c.market_id) + (c.note ? ' <span style="color:var(--muted);">— "' + c.note + '"</span>' : '') + '</div><span class="mono" style="font-size:11px; color:var(--cyan);">' + (c.signature_hash || "") + '</span></div>';
+          }).join("");
+
+      const posEntries = Object.values(u.positions || {});
+      document.getElementById("positionsContainer").innerHTML = posEntries.length === 0
+        ? "No open real-money positions yet."
+        : posEntries.map(p => {
+            const inv = ((p.invested_cents || p.shares * p.avg_price_cents) / 100).toFixed(2);
+            return '<div class="row"><div><strong>' + p.market_id + '</strong> <span class="badge">' + p.outcome + '</span> <span class="mono">' + p.shares + ' sh @ ' + p.avg_price_cents + '¢ ($' + inv + ')</span></div>' +
+              '<button class="btn btn-primary" onclick="cashout(\'' + p.market_id + '\',\'' + p.outcome + '\')">Cash Out 100%</button></div>';
+          }).join("");
+
+      const led = [];
+      (u.funding_ledger || []).forEach(f => led.push('<div class="row"><span>[' + f.direction + '] ' + f.rail + ' — ' + f.status + '</span><strong class="mono">' + (f.direction === "DEPOSIT" ? "+" : "-") + '$' + Number(f.net_usd).toFixed(2) + '</strong></div>'));
+      (u.trades || []).forEach(t => led.push('<div class="row"><span>[TRADE] ' + t.market_id + ' (' + t.outcome + ' x' + t.shares + ' @ ' + t.price_cents + '¢)</span><strong class="mono">$' + Number(t.total_usd).toFixed(2) + '</strong></div>'));
+      document.getElementById("ledgerContainer").innerHTML = led.length ? led.join("") : "No activity yet.";
+    }
+
+    function selectMarket(id) {
+      activeMarket = state.markets.find(m => m.id === id) || activeMarket;
+      renderAll();
+    }
+
+    function setDollarStake(usd) {
+      if (!activeMarket) return;
+      const outcome = document.getElementById("outcomeSelect").value;
+      const price = Math.max(1, outcome === "YES" ? activeMarket.best_ask : (100 - activeMarket.best_bid));
+      document.getElementById("sharesInput").value = Math.max(1, Math.floor((usd * 100) / price));
+      recompute();
+    }
+
+    function recompute() {
+      if (!activeMarket) return;
+      const mode = document.getElementById("orderTypeSelect").value;
+      document.getElementById("limitPriceWrap").style.display = mode === "LIMIT" ? "block" : "none";
+      const outcome = document.getElementById("outcomeSelect").value;
+      const shares = Math.max(1, parseInt(document.getElementById("sharesInput").value || "1", 10));
+      const mktP = outcome === "YES" ? activeMarket.best_ask : (100 - activeMarket.best_bid);
+      const price = mode === "LIMIT" ? Math.max(1, Math.min(99, parseInt(document.getElementById("limitPriceInput").value || "50", 10))) : mktP;
+      const cost = shares * price;
+      const fee = Math.max(1, Math.round(cost * 0.002));
+      document.getElementById("calcCost").innerText = "$" + (cost / 100).toFixed(2);
+      document.getElementById("calcFee").innerText = "$" + (fee / 100).toFixed(2);
+      document.getElementById("calcDebit").innerText = "$" + ((cost + fee) / 100).toFixed(2);
+      document.getElementById("calcPayout").innerText = "$" + shares.toFixed(2);
+    }
+
+    async function placeOrder() {
+      if (!activeMarket) return;
+      const mode = document.getElementById("orderTypeSelect").value;
+      const outcome = document.getElementById("outcomeSelect").value;
+      const shares = Math.max(1, parseInt(document.getElementById("sharesInput").value || "1", 10));
+      const price_cents = mode === "LIMIT" ? parseInt(document.getElementById("limitPriceInput").value || "50", 10) : undefined;
+      const resp = await fetch(GATEWAY + "/api/orders/place", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, market_id: activeMarket.id, outcome, shares, order_type: mode, price_cents })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        return showStatus((data.error || "Order failed") + " — Use +$5 / +$10 Instant Top-Up right below, or click 'Log Free Call ($0)'!", true);
+      }
+      showStatus(data.filled ? "Real-USD order filled!" : "Resting limit order placed.", false);
+      await refreshState();
+    }
+
+    async function logFreeCall() {
+      if (!activeMarket) return;
+      const outcome = document.getElementById("outcomeSelect").value;
+      const saved = localStorage.getItem("tortuga_handle") || "";
+      const handle = prompt("Public Forecaster Handle (for Brier Leaderboard):", saved || ("Trader-" + userId.slice(-4)));
+      if (handle === null) return;
+      if (handle.trim()) localStorage.setItem("tortuga_handle", handle.trim());
+      const note = prompt("Optional 1-line rationale (or leave blank):", "") || "";
+      const resp = await fetch(GATEWAY + "/api/calls/log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, handle: handle.trim(), source: "BARTHOLOMEW_WEB", market_id: activeMarket.id, outcome, note })
+      });
+      const data = await resp.json();
+      if (!resp.ok) return showStatus(data.error || "Failed to log call", true);
+      showStatus("Signed Brier Forecast Logged (" + data.call.signature_hash + ")! View it on Tab 2.", false);
+      await refreshState();
+    }
+
+    async function runAiAlphaScan() {
+      const box = document.getElementById("aiScanBanner");
+      box.style.display = "block";
+      box.innerText = "Running Bayesian +EV Alpha Scan across all live contracts...";
+      const resp = await fetch(GATEWAY + "/api/ai/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, model_id: "tortuga-frontier-ensemble" })
+      });
+      const data = await resp.json();
+      if (Array.isArray(data.top_picks)) {
+        box.innerText = "Top 3 Bayesian +EV Plays: " + data.top_picks.map((p, i) => "#" + (i + 1) + " " + p.market_id + " (" + p.recommended_outcome + " @ " + p.recommended_price_cents + "¢ • +" + p.ev_pct + "% EV)").join("  |  ");
+      }
+    }
+
+    function pollStripe(sessionId) {
+      if (!sessionId) return;
+      let tries = 0;
+      const timer = setInterval(async () => {
+        tries++;
+        if (tries > 45) { clearInterval(timer); return; }
+        try {
+          const r = await fetch(GATEWAY + "/api/funding/stripe/verify?session_id=" + encodeURIComponent(sessionId));
+          const d = await r.json();
+          if (d && (d.credited || d.already_credited)) {
+            clearInterval(timer);
+            showStatus("Deposit confirmed! Live USD vault updated automatically.", false);
+            await refreshState();
+          }
+        } catch {}
+      }, 4000);
+    }
+
+    async function quickStripeDeposit(amount_usd) {
+      const resp = await fetch(GATEWAY + "/api/funding/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, rail: "CARD", amount_usd, return_url: RETURN_URL })
+      });
+      const data = await resp.json();
+      if (!resp.ok) return showStatus(data.error || "Checkout error", true);
+      if (data.url) {
+        window.open(data.url, "_blank");
+        showStatus("Opened $" + amount_usd + " Card / Apple Pay checkout. Balance auto-updates upon payment.", false);
+        pollStripe(data.session_id);
+      }
+    }
+
+    async function quickPaypalDeposit(amount_usd) {
+      const resp = await fetch(GATEWAY + "/api/funding/paypal/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, amount_usd, return_url: RETURN_URL })
+      });
+      const data = await resp.json();
+      if (!resp.ok) return showStatus(data.error || "PayPal error", true);
+      if (data.url || data.approval_url) {
+        window.open(data.url || data.approval_url, "_blank");
+        showStatus("Opened $" + amount_usd + " PayPal checkout.", false);
+      }
+    }
+
+    async function submitDeposit() {
+      const rail = document.getElementById("depRail").value;
+      const amount_usd = Math.max(5, parseFloat(document.getElementById("depAmt").value || "10"));
+      if (rail === "PAYPAL") return quickPaypalDeposit(amount_usd);
+      if (rail === "USDC") {
+        const tx_hash = document.getElementById("usdcTxHash").value.trim();
+        const r = await fetch(GATEWAY + "/api/funding/usdc/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, tx_hash })
+        });
+        const d = await r.json();
+        if (!r.ok) return showStatus(d.error || "USDC verify failed", true);
+        showStatus("Base USDC verified and credited!", false);
+        return refreshState();
+      }
+      const r = await fetch(GATEWAY + "/api/funding/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, rail, amount_usd, return_url: RETURN_URL })
+      });
+      const d = await r.json();
+      if (!r.ok) return showStatus(d.error || "Checkout error", true);
+      if (d.url) {
+        window.open(d.url, "_blank");
+        showStatus("Opened secure Stripe checkout. Balance auto-updates once completed.", false);
+        pollStripe(d.session_id);
+      }
+    }
+
+    async function submitWithdraw() {
+      const rail = document.getElementById("wdrRail").value;
+      const account_label = document.getElementById("wdrLabel").value.trim();
+      const amount_usd = parseFloat(document.getElementById("wdrAmt").value || "10");
+      const r = await fetch(GATEWAY + "/api/funding/withdraw", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, rail, account_label, amount_usd })
+      });
+      const d = await r.json();
+      if (!r.ok) return showStatus(d.error || "Withdrawal failed", true);
+      showStatus("Payout queued: $" + Number(d.tx.net_usd).toFixed(2) + " via " + rail, false);
+      await refreshState();
+    }
+
+    async function cashout(market_id, outcome) {
+      const r = await fetch(GATEWAY + "/api/positions/cashout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, market_id, outcome, percentage: 100 })
+      });
+      const d = await r.json();
+      if (!r.ok) return showStatus(d.error || "Cashout failed", true);
+      showStatus("Cashed out $" + d.proceeds_usd.toFixed(2) + " to your live USD vault!", false);
+      await refreshState();
+    }
+
+    handleCheckoutReturnParams().then(refreshState);
+  </script>
+</body>
+</html>
