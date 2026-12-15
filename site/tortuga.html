@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tortuga Markets v2.1 — Live Prediction Markets, Polymarket/Kalshi Arb &amp; Brier Arena | Bartholomew</title>
-  <meta name="description" content="Real-time Polymarket, Kalshi &amp; Tortuga prediction market odds desk inside VS Code, Cursor, Antigravity &amp; Web. Scan live cross-venue arbitrage, log free signed Brier forecast calls, or trade with $5+ real USD." />
+  <title>Tortuga Markets v2.1 — Independent IDE Prediction Markets &amp; Brier Arena | Bartholomew</title>
+  <meta name="description" content="Independent real-time prediction market odds desk inside VS Code, Cursor, Antigravity &amp; Web. Scan live market spreads, log free signed Brier forecast calls, or trade with $5+ real USD." />
   <link rel="icon" type="image/png" href="/logo.png" />
   <style>
     :root {
@@ -125,11 +125,11 @@
     <div class="hero-banner">
       <div style="max-width:680px;">
         <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
-          <span class="badge">POLYMARKET + KALSHI + TORTUGA SYNC</span>
+          <span class="badge">INDEPENDENT LIVE MARKETS + BRIER ARENA</span>
           <span class="badge badge-green">FREE BRIER CALLS OR $5+ REAL USD</span>
         </div>
         <h1 style="font-size:21px; font-weight:800; margin-bottom:4px;">Real-World Prediction Markets &amp; Cross-Venue Arb Desk Inside Your IDE</h1>
-        <p style="color:var(--muted); font-size:13px;">Scan live Polymarket vs. Kalshi pricing spreads, log free signed Brier forecast calls to build your public calibration score, or trade real USD ($5 minimum via Apple Pay, Card, PayPal, or Base USDC).</p>
+        <p style="color:var(--muted); font-size:13px;">Scan live market spreads, log free signed Brier forecast calls to build your public calibration score, or trade real USD ($5 minimum via Apple Pay, Card, PayPal, or Base USDC).</p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a href="https://open-vsx.org/extension/Bartholomew/tortuga-markets" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Install (Cursor / Windsurf / Open VSX)</a>
@@ -141,7 +141,7 @@
 
     <div class="card" style="padding:11px 16px; border-color:rgba(56,189,248,0.32); background:rgba(13,20,34,0.9);">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:5px;">
-        <strong style="font-size:12px; color:var(--cyan); font-family:var(--mono);">CROSS-VENUE ARBITRAGE SCANNER (TORTUGA vs POLYMARKET vs KALSHI — 90s LIVE POLL)</strong>
+        <strong style="font-size:12px; color:var(--cyan); font-family:var(--mono);">LIVE SPREAD &amp; ALPHA SCANNER (TORTUGA DESK — 90s LIVE POLL)</strong>
         <button class="btn btn-cyan" style="padding:4px 10px; font-size:11.5px;" onclick="runAiAlphaScan()">⚡ Run Bayesian AI Alpha Scan</button>
       </div>
       <div id="arbScannerBar" class="mono" style="font-size:12px; color:#cbd5e1;">Syncing live cross-venue spreads...</div>
@@ -402,12 +402,12 @@
       const arbEl = document.getElementById("arbScannerBar");
       const arbs = state.arb_opportunities || [];
       arbEl.innerHTML = arbs.length
-        ? arbs.slice(0, 3).map(a => '<span style="display:inline-block; margin-right:16px; cursor:pointer;" onclick="selectMarket(\'' + a.market_id + '\')"><strong>' + a.market_id + '</strong>: Tortuga ' + a.tortuga_yes_cents + '¢ | Poly ' + a.polymarket_yes_cents + '¢ | Kalshi ' + a.kalshi_yes_cents + '¢ <span style="color:var(--emerald-light);">(' + a.spread_cents + '¢ spread • Best: ' + a.best_venue + ')</span></span>').join("")
-        : "Cross-venue spreads synced.";
+        ? arbs.slice(0, 3).map(a => '<span style="display:inline-block; margin-right:16px; cursor:pointer;" onclick="selectMarket(\'' + a.market_id + '\')"><strong>' + a.market_id + '</strong>: YES ' + a.tortuga_yes_cents + '¢ <span style="color:var(--emerald-light);">(' + a.spread_cents + '¢ live spread)</span></span>').join("")
+        : "Live Tortuga market spreads synced.";
 
       document.getElementById("marketsContainer").innerHTML = state.markets.map(m => {
         const sel = activeMarket && activeMarket.id === m.id ? "selected" : "";
-        const venue = m.venue_source || "TORTUGA";
+        const venue = "TORTUGA";
         const yesP = m.best_ask || m.last_probability || 50;
         const noP = 100 - (m.best_bid || m.last_probability || 50);
         const vol = m.volume_24h ? "$" + (m.volume_24h / 1000).toFixed(1) + "k 24h" : "Live";

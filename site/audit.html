@@ -847,24 +847,29 @@
           if (notesEl) notesEl.value = `Identified Risk Vector: ${wedge}`;
         }
 
-        // Insert Personalized Verification Badge Banner at the top of the form
+        // Insert Personalized Verification Badge Banner safely (textContent only, no innerHTML sink)
         const formContainer = document.querySelector('.intake-form-container');
         if (formContainer) {
           const banner = document.createElement('div');
           banner.style.cssText = 'background: rgba(16, 185, 129, 0.12); border: 1px solid var(--emerald); border-radius: 12px; padding: 18px 22px; margin-bottom: 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;';
-          banner.innerHTML = `
-            <div>
-              <div style="font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--emerald); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
-                ● ACTIVE VERIFICATION SESSION RESERVED
-              </div>
-              <div style="font-size: 15px; font-weight: 700; color: #ffffff;">
-                Prospect Reservation: <span style="color: var(--cyan);">${company || 'Architecture Fleet'}</span> &bull; Token: <code style="font-family: var(--font-mono); color: var(--emerald);">${token || 'BTP-PRIORITY-SLOT'}</code>
-              </div>
-            </div>
-            <div style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); padding: 6px 14px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--cyan);">
-              48-HR SLA LOCKED
-            </div>
-          `;
+          const left = document.createElement('div');
+          const tag = document.createElement('div');
+          tag.style.cssText = 'font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--emerald); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;';
+          tag.textContent = '● ACTIVE VERIFICATION SESSION RESERVED';
+          const info = document.createElement('div');
+          info.style.cssText = 'font-size: 15px; font-weight: 700; color: #ffffff;';
+          const compSpan = document.createElement('span');
+          compSpan.style.color = 'var(--cyan)';
+          compSpan.textContent = company || 'Architecture Fleet';
+          const tokCode = document.createElement('code');
+          tokCode.style.cssText = 'font-family: var(--font-mono); color: var(--emerald);';
+          tokCode.textContent = token || 'BTP-PRIORITY-SLOT';
+          info.append('Prospect Reservation: ', compSpan, ' • Token: ', tokCode);
+          left.append(tag, info);
+          const right = document.createElement('div');
+          right.style.cssText = 'background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); padding: 6px 14px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--cyan);';
+          right.textContent = '48-HR SLA LOCKED';
+          banner.append(left, right);
           formContainer.insertBefore(banner, formContainer.firstChild);
         }
       }
