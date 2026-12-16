@@ -31,7 +31,7 @@
     .panel-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 800; color: #fde68a; text-transform: uppercase; letter-spacing: 0.04em; }
     textarea { width: 100%; min-height: 150px; background: rgba(3, 9, 6, 0.92); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; color: #e2e8f0; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; padding: 13px; resize: vertical; outline: none; line-height: 1.5; }
     textarea:focus { border-color: #f59e0b; }
-    .btn-main { background: linear-gradient(135deg, #dc2626 0%, #f59e0b 52%, #10b981 100%); color: #040a07; font-weight: 900; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; padding: 11px 18px; border-radius: 9px; border: none; cursor: pointer; }
+    .btn-main { background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); color: #03120c; font-weight: 900; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; padding: 11px 18px; border-radius: 9px; border: none; cursor: pointer; }
     .btn-chip { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); color: #fde68a; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700; padding: 6px 11px; border-radius: 7px; cursor: pointer; }
     .btn-chip:hover { border-color: #10b981; color: #6ee7b7; }
     .hud-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -44,7 +44,7 @@
     .status-banner { padding: 11px 14px; border-radius: 9px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700; }
     .st-armed { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7; }
     .st-tripped { background: rgba(225, 29, 72, 0.18); border: 1px solid rgba(251, 113, 133, 0.6); color: #fecdd3; }
-    .cta-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; background: linear-gradient(135deg, rgba(225, 29, 72, 0.16) 0%, rgba(8, 22, 16, 0.94) 55%, rgba(16, 185, 129, 0.16) 100%); border: 1px solid rgba(245, 158, 11, 0.5); border-radius: 14px; padding: 20px 24px; margin-bottom: 56px; }
+    .cta-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(8, 22, 16, 0.96) 55%, rgba(6, 182, 212, 0.14) 100%); border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 14px; padding: 20px 24px; margin-bottom: 56px; }
   </style>
 </head>
 <body>
@@ -56,7 +56,7 @@
         <a href="/report">Repo Scanner</a>
         <a href="/mcp-lock">MCP Lock</a>
         <a href="/proxy" class="active">Spend Proxy</a>
-        <a href="/audit">48-Hr Audit ($750)</a>
+        <a href="/audit">48-Hr Audit ($500)</a>
       </nav>
     </div>
   </header>
@@ -123,13 +123,13 @@ curl http://127.0.0.1:8787/_btp/status</pre>
 
     <div class="cta-bar">
       <div>
-        <div style="font-family:'JetBrains Mono',monospace; font-size:0.74rem; color:#fde68a; font-weight:800;">ONE-TIME PASSKEY &bull; ZERO SUBSCRIPTIONS</div>
-        <h3 style="font-size:1.2rem; font-weight:900; margin:4px 0;">Want hardened team guardrails + CI gates wired in 48 hours?</h3>
-        <p style="font-size:0.86rem; color:#cbd5e1; margin:0;">Grab a $10 Developer Passkey or book our fixed-scope $750 48-Hour AI Agent Security &amp; Cost-Guard Audit.</p>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.74rem; color:#6ee7b7; font-weight:800;">ZERO CALLS NEEDED &bull; $0 UPFRONT &bull; 48-HR TURNAROUND</div>
+        <h3 style="font-size:1.2rem; font-weight:900; margin:4px 0;">Want this proxy + CI guardrails wired into your stack today?</h3>
+        <p style="font-size:0.86rem; color:#cbd5e1; margin:0;">Drop your repo or stack in a 1-line email — no calendar ping-pong. Fixed $500 flat (or embedded ops/systems seat), $0 upfront.</p>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="https://buy.stripe.com/7sY7sL8BnequcmA8Xu9R607" target="_blank" rel="noopener noreferrer" class="btn-chip" style="text-decoration:none; padding:11px 16px; font-size:0.8rem;">Developer Passkey ($10)</a>
-        <a href="/audit" class="btn-main" style="text-decoration:none;">Book 48-Hr Audit ($750) &rarr;</a>
+        <a href="mailto:itsub@bartholomew.info?subject=Wire%20btp-proxy%20%2F%20Workflow%20Setup&amp;body=Stack%20or%20repo%3A%20%0AMain%20bottleneck%3A%20" class="btn-main" style="text-decoration:none;">1-Click Email Stack (No Call) &rarr;</a>
+        <a href="/audit" class="btn-chip" style="text-decoration:none; padding:11px 16px; font-size:0.8rem;">View 48-Hr Scope ($500)</a>
       </div>
     </div>
   </main>
